@@ -1,0 +1,1102 @@
+<!DOCTYPE html>
+<html lang="ja" style="color-scheme:light">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light only">
+<meta name="supported-color-schemes" content="light">
+<title>MTG Sideboard Matrix Maker v48</title>
+<link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<style>
+:root,html,body{color-scheme:light!important}
+html{background:#f3f4f6!important}
+@page{size:A4 landscape;margin:6mm}
+body{font-family:"Hiragino Kaku Gothic ProN","Meiryo",Arial,sans-serif;background:#f3f4f6!important;color:#1f2937!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+input,select,textarea,button{color-scheme:light!important;background-color:#fff;color:#1f2937}
+.card{background:#fff;border-radius:10px;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.matrix{border-collapse:collapse;font-size:12px;background:#fff}
+.matrix th,.matrix td{border:1px solid #9ca3af;text-align:center;padding:0}
+.matrix td{width:30px;height:26px;min-width:30px}
+.matrix th.mu{height:150px;background:#f2f2f2;vertical-align:bottom;padding:0;min-width:30px}
+.matrix th.corner{background:#d9e1f2;vertical-align:bottom;text-align:left;padding:0;min-width:220px;position:relative}
+.vt{writing-mode:vertical-rl;margin:0 auto;font-size:11px;font-weight:bold;white-space:nowrap;letter-spacing:1px}
+.mu .vt{padding-bottom:14px;padding-top:6px}
+.corner .vt{margin:0 0 0 auto;padding-right:0;padding-bottom:14px;padding-top:6px}
+.corner-in{display:flex;justify-content:space-between;align-items:flex-end;height:148px;padding:0 6px 0 8px}
+.corner-in .lbl{font-size:12px;font-weight:bold;color:#374151;align-self:flex-end;padding-bottom:10px}
+.corner-in .vt{margin:0 6px 0 auto}
+.matrix td.name{text-align:left;padding:0;white-space:nowrap;font-size:12px;min-width:220px}
+.nm{display:flex;align-items:stretch;justify-content:space-between;height:26px}
+.nm .t{padding:0 8px;display:flex;align-items:center}
+.nm .q{min-width:26px;padding:0 6px;display:flex;align-items:center;justify-content:center;font-weight:bold;border-left:1px solid #9ca3af;background:rgba(255,255,255,.65);color:#374151}
+.hide-qty .q{display:none}
+.in-name{background:#e2efda}.out-name{background:#fce4d6}.cand-name{background:#fff3c4}
+.in-cell{background:#c6efce;color:#006100;font-weight:bold}
+.out-cell{background:#ffc7ce;color:#9c0006;font-weight:bold}
+.sep td{background:#f2f2f2;font-size:11px;color:#555;text-align:left;padding:2px 8px;height:18px}
+.chip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:999px;font-size:12px}
+input,select{border:1px solid #d1d5db;border-radius:6px;padding:4px 8px;font-size:14px}
+.btn{padding:6px 12px;border-radius:6px;font-size:13px;color:#fff;cursor:pointer;white-space:nowrap;transition:background-color .15s}
+.fbbtn{min-width:96px;text-align:center;box-sizing:border-box;overflow:hidden}
+.fbbtn.fb-ok{background:#16a34a!important;box-shadow:0 0 0 2px #86efac inset}
+.sw{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;background:#fff;border:1px solid #d1d5db;border-radius:999px;padding:4px 12px}
+.sw .dot{width:34px;height:18px;border-radius:999px;background:#9ca3af;position:relative;transition:.2s}
+.sw .dot:after{content:"";position:absolute;top:2px;left:2px;width:14px;height:14px;border-radius:50%;background:#fff;transition:.2s}
+.sw.on .dot{background:#16a34a}
+.sw.on .dot:after{left:18px}
+.stepper{display:inline-flex;align-items:center}
+.stepper button{width:28px;height:30px;background:#e5e7eb;border:1px solid #d1d5db;font-weight:bold;cursor:pointer;font-size:15px;line-height:1}
+.stepper button:hover{filter:brightness(.93)}
+.stepper button:first-child{border-radius:6px 0 0 6px}
+.stepper button:last-child{border-radius:0 6px 6px 0}
+.stepper input{width:44px;border-radius:0;text-align:center;padding:4px 2px;border-left:0;border-right:0;height:30px}
+.stepper input::-webkit-inner-spin-button,.stepper input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.stepper input[type=number]{-moz-appearance:textfield}
+.st-in button{background:#c6efce;color:#006100}
+.st-out button{background:#ffc7ce;color:#9c0006}
+.st-cand button{background:#ffe08a;color:#7a4b00}
+.arr{display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;background:#6b7280;color:#fff;border-radius:4px;font-size:12px;cursor:pointer;line-height:1;user-select:none}
+.arr:hover{background:#374151}
+.arr.dis{opacity:.3;pointer-events:none}
+.crow{display:flex;align-items:center;gap:6px;padding:3px 8px;border-radius:6px;margin-bottom:3px;font-size:13px}
+.crow .nm2{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crow .del{cursor:pointer;color:#9ca3af}
+.crow .del:hover{color:#dc2626}
+.crow .mvsel{font-size:11px;padding:1px 2px;border-radius:4px;max-width:78px}
+.qbadge{display:inline-block;min-width:34px;text-align:center;padding:1px 8px;border-radius:999px;background:#fff;border:1px solid #9ca3af;font-size:11px;font-weight:bold;color:#374151}
+.acc-h{display:flex;align-items:center;justify-content:space-between;cursor:pointer;user-select:none;margin-bottom:0}
+.acc-h .car{transition:transform .25s;font-size:12px}
+.acc.closed .acc-h .car{transform:rotate(-90deg)}
+.acc-b{overflow:hidden;max-height:3000px;transition:max-height .3s ease,opacity .25s ease,margin .25s;opacity:1;margin-top:8px}
+.acc.closed .acc-b{max-height:0;opacity:0;margin-top:0}
+.tgbtn{font-size:12px;padding:3px 10px;border-radius:999px;background:#fff;border:1px solid #d1d5db;cursor:pointer}
+.tgbtn:hover{background:#f3f4f6}
+.blkbar{display:flex;gap:8px;flex-wrap:wrap}
+.blkbtn{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:10px;font-weight:bold;font-size:13px;cursor:pointer;user-select:none;color:#fff;background:#8b0000;border:2px solid #8b0000;white-space:nowrap}
+.blkbtn .st{font-size:11px;font-weight:normal;background:rgba(255,255,255,.25);border-radius:999px;padding:1px 8px}
+.blkbtn.off{background:#fff;color:#6b7280;border-color:#d1d5db}
+.blkbtn.off .st{background:#f3f4f6}
+.blkbtn .car{transition:transform .25s;font-size:12px}
+.blkbtn.off .car{transform:rotate(-90deg)}
+.blk-hidden{display:none!important}
+body.matrix-only .hide-mo{display:none!important}
+body.matrix-only{background:#fff!important}
+body.matrix-only .card{box-shadow:none}
+#fitBox{transform-origin:top left}
+.pdfbtn{background:#1d4ed8;font-weight:bold;padding:8px 14px;font-size:14px;border-radius:8px;color:#fff;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.pngbtn{background:#0f766e;font-weight:bold;padding:8px 14px;font-size:14px;border-radius:8px;color:#fff;cursor:pointer;box-shadow:0 1px 3px rgba(0,0,0,.25);white-space:nowrap}
+.pngbtn:disabled{opacity:.6;cursor:wait}
+#deckText{width:100%;min-height:220px;font-family:Consolas,Menlo,"Courier New",monospace;font-size:13px;line-height:1.5;border:1px solid #d1d5db;border-radius:6px;padding:8px;resize:vertical;background:#fff;color:#1f2937}
+.deck-count{font-size:13px;font-weight:bold;color:#374151;margin-top:6px}
+.deck-desc{font-size:11px;font-style:italic;color:#6b7280;line-height:1.6;margin-top:4px}
+.new-desc{font-size:11px;font-style:italic;color:#6b7280;line-height:1.6;margin-top:8px}
+.mvqty{width:64px}
+.sub{border-radius:8px;padding:10px 12px;margin-bottom:10px}
+.sub-new{background:#f0f9ec;border:1px solid #86c97a}
+.sub-edit{background:#eef2ff;border:1px solid #a5b4fc}
+.sub-reg{background:#eff6ff;border:2px solid #60a5fa}
+.sub-h{font-size:13px;font-weight:bold;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.sub-new .sub-h{color:#166534}
+.sub-edit .sub-h{color:#3730a3}
+.sub-reg .sub-h{color:#1e3a8a}
+.sub-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.sub-row+.sub-row{margin-top:8px}
+.selwrap{position:relative;flex:1;min-width:200px;display:inline-block}
+.selwrap select{width:100%;display:block}
+.selwrap.ov select{color:transparent!important}
+.selwrap.ov select option,.selwrap.ov select optgroup{color:#1f2937}
+.selov{position:absolute;left:1px;top:1px;bottom:1px;right:28px;padding:0 9px;display:flex;align-items:center;pointer-events:none;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:#fff;border-radius:5px;color:#1f2937}
+.selov .ar{font-size:.78em;font-style:italic;color:#64748b;margin-left:6px}
+#pngModal{display:none;position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:9999;align-items:center;justify-content:center;padding:12px}
+#pngModal.show{display:flex}
+#pngModal .box{background:#fff;border-radius:12px;max-width:96vw;max-height:94vh;display:flex;flex-direction:column;padding:12px;width:960px}
+#pngModal .imgwrap{overflow:auto;flex:1;border:1px solid #d1d5db;border-radius:8px;background:#fff;-webkit-overflow-scrolling:touch}
+#pngModal img{display:block;max-width:none;width:100%;height:auto;-webkit-touch-callout:default;-webkit-user-select:auto;user-select:auto}
+#pngModal .guide{font-size:13px;font-weight:bold;color:#0f766e;margin-bottom:8px}
+#pngModal .acts{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}
+#pngModal .acts a,#pngModal .acts button{padding:8px 16px;border-radius:8px;font-size:14px;font-weight:bold;color:#fff;cursor:pointer;text-decoration:none}
+
+/* PNGキャプチャ専用の補正（クローンにのみ .png-cap を付与） */
+.png-cap .matrix td,.png-cap .matrix th{vertical-align:middle}
+.png-cap .matrix td{height:32px;line-height:1.15}
+.png-cap .nm{height:32px;align-items:stretch}
+.png-cap .nm .t{line-height:1.15;padding:1px 8px 8px 8px;align-items:center}
+.png-cap .nm .q{line-height:1.15;padding:1px 6px 8px 6px}
+.png-cap .nm .t>span,.png-cap .nm .t,.png-cap .nm .q{position:relative}
+.png-cap .tx{display:inline-block;transform:translateY(-3px)}
+.png-cap .matrix td.in-cell,.png-cap .matrix td.out-cell{line-height:1.15;padding-top:1px;padding-bottom:8px;vertical-align:middle}
+.png-cap .sep td{line-height:1.15;padding:1px 8px 8px 8px;height:24px;vertical-align:middle}
+.png-cap .chip{line-height:1.15;padding:1px 8px 8px 8px}
+/* マッチアップ名：縦長セルのまま、Canvas回転画像を挿入（PNGのみ） */
+.png-cap .matrix th.mu{position:relative!important;min-width:30px;width:34px;padding:0!important;text-align:center!important;vertical-align:bottom!important;background:#f2f2f2;overflow:hidden}
+.png-cap .matrix th.mu .vt,.png-cap .corner-in .vt{display:none!important}
+.png-cap .rotimg{position:absolute;left:50%;bottom:9px;transform:translateX(-50%);display:block;max-width:none}
+.png-cap .matrix th.corner{vertical-align:bottom!important}
+.png-cap .corner-in{align-items:flex-end;position:relative;padding:0 8px 10px 8px}
+.png-cap .corner-in .lbl{padding-bottom:0;line-height:1.15;align-self:flex-end;position:relative;top:-3px}
+.png-cap .corner-in .rotimg{left:auto;right:8px;transform:none}
+
+{
+ html,body{background:#fff!important;padding:0!important;margin:0!important;overflow:hidden!important}
+ body>.max-w-7xl{max-width:none!important;margin:0!important;padding:0!important}
+ .printbtn,.noprint,#topBar,#blkBar,#workspace,#deckSec,#pngModal{display:none!important;visibility:hidden!important}
+ .card{box-shadow:none!important}
+ #matrixCard{padding:0!important;margin:0!important;border-radius:0!important;width:max-content}
+ #fitOuter,#matrixCard .overflow-x-auto,#matrixWrap{overflow:visible!important}
+ .matrix th,.matrix td{position:static!important}
+ .matrix td{height:22px!important}
+ .nm{height:22px!important}
+ .matrix th.mu{height:130px!important}
+ .corner-in{height:128px!important}
+ .sep td{height:15px!important;padding-top:1px!important;padding-bottom:1px!important}
+}
+body.measuring .matrix td{height:22px!important}
+body.measuring .nm{height:22px!important}
+body.measuring .matrix th.mu{height:130px!important}
+body.measuring .corner-in{height:128px!important}
+body.measuring .sep td{height:15px!important;padding-top:1px!important;padding-bottom:1px!important}
+</style>
+</head>
+<body class="p-4">
+<div class="max-w-7xl mx-auto space-y-4">
+
+<header id="topBar" class="flex items-center justify-end flex-wrap gap-2 noprint">
+ <div class="flex gap-2 flex-wrap items-center">
+  <button class="pdfbtn printbtn" onclick="printMatrix()" title="印刷ダイアログを開く（PDF保存可）"><i class="fas fa-print"></i> 印刷（PDF形式）</button>
+  <button id="pngBtn" class="pngbtn printbtn" onclick="exportPNG()" title="マトリクスをPNG画像として出力"><i class="fas fa-image"></i> PNG画像出力</button>
+  <button id="moSw" class="sw" onclick="setMatrixOnly(!document.body.classList.contains('matrix-only'))" title="マトリクス以外を非表示 / 全体表示に戻す"><i class="fas fa-eye"></i> マトリクスのみ表示 <span class="dot"></span></button>
+  <span class="hide-mo flex gap-2 flex-wrap items-center">
+   <button id="qtySw" class="sw on" onclick="toggleQty()" title="採用枚数の表示/非表示"><i class="fas fa-eye"></i> 採用枚数 <span class="dot"></span></button>
+   <button class="btn" style="background:#2563eb" onclick="exportCSV()"><i class="fas fa-file-csv"></i> CSV</button>
+   <button class="btn" style="background:#16a34a" onclick="exportXLSX()"><i class="fas fa-file-excel"></i> Excel</button>
+   <button class="btn" style="background:#6b7280" onclick="exportJSON()"><i class="fas fa-download"></i> JSON保存</button>
+   <label class="btn" style="background:#6b7280"><i class="fas fa-upload"></i> JSON読込<input type="file" accept=".json" class="hidden" onchange="importJSON(event)"></label>
+   <button class="btn" style="background:#dc2626" onclick="resetData()"><i class="fas fa-rotate-left"></i> 初期化</button>
+  </span>
+ </div>
+</header>
+
+<section id="deckSec" class="card p-4 noprint hide-mo">
+ <h2 class="font-bold mb-3"><i class="fas fa-layer-group"></i> 使用デッキ</h2>
+
+ <div class="sub sub-reg">
+  <div class="sub-h"><i class="fas fa-folder-open"></i> デッキ選択</div>
+  <div class="sub-row">
+   <select id="deckSel" class="flex-1" style="min-width:200px" onchange="switchDeck()"></select>
+   <button id="renameDeckBtn" class="btn fbbtn" style="background:#6b7280" onclick="renameDeck()"><i class="fas fa-i-cursor"></i> 名前変更</button>
+   <button class="btn" style="background:#dc2626" onclick="delDeck()"><i class="fas fa-trash"></i> 削除</button>
+  </div>
+ </div>
+
+ <div class="sub sub-new">
+  <div class="sub-h"><i class="fas fa-circle-plus"></i> 新規デッキ登録</div>
+  <div class="sub-row">
+   <input id="newDeck" placeholder="新規デッキ名" style="width:260px" onkeydown="if(event.key==='Enter')addDeck()">
+   <button id="addDeckBtn" class="btn fbbtn" style="background:#8b0000" onclick="addDeck()"><i class="fas fa-plus"></i> 追加</button>
+  </div>
+ </div>
+ <p class="text-xs text-gray-500">※ デッキごとにカード・マッチアップ・マトリクスが独立して保存されます。</p>
+
+ <div id="accDeckText" class="acc mt-3 p-2 rounded closed" style="background:#f3f4f6">
+  <div class="acc-h" onclick="toggleDeckText()">
+   <h3 class="font-bold text-sm"><i class="fas fa-file-lines"></i> デッキリスト（テキスト出力）</h3>
+   <i class="fas fa-chevron-down car"></i>
+  </div>
+  <div class="acc-b">
+   <div class="flex items-center justify-between flex-wrap gap-2 mb-2">
+    <span class="text-xs text-gray-500">※ 候補カードは含まれません。カード・枚数・カテゴリの変更はリアルタイムで反映されます。</span>
+    <button id="copyBtn" class="btn fbbtn" style="background:#2563eb" onclick="copyDeckText()"><i class="fas fa-copy"></i> コピー</button>
+   </div>
+   <textarea id="deckText" readonly spellcheck="false" onfocus="this.select()"></textarea>
+   <div id="deckCount" class="deck-count"></div>
+   <p class="deck-desc">晴れる屋デッキ登録ページ→インポート内のボックスに貼り付けて登録できます<br>このアプリではカード名整合チェックを行ないません 必ず自身で確認してご利用ください</p>
+  </div>
+ </div>
+</section>
+
+<div id="blkBar" class="blkbar noprint hide-mo">
+ <div id="blkCardBtn" class="blkbtn" onclick="toggleBlk('card')"><i class="fas fa-clone"></i> カード登録 / デッキ作成 <span class="st" id="blkCardSt"></span><i class="fas fa-chevron-down car"></i></div>
+ <div id="blkMuBtn" class="blkbtn" onclick="toggleBlk('mu')"><i class="fas fa-pen"></i> マッチアップ <span class="st" id="blkMuSt"></span><i class="fas fa-chevron-down car"></i></div>
+</div>
+
+<div id="workspace" class="space-y-4 noprint hide-mo">
+
+<section id="blkCard" class="card p-4">
+ <h2 class="font-bold mb-3"><i class="fas fa-clone"></i> カード登録 / デッキ作成</h2>
+
+ <div class="sub sub-new">
+  <div class="sub-h"><i class="fas fa-circle-plus"></i> 新規カード登録</div>
+  <div class="sub-row">
+   <input id="newCard" placeholder="新規カード名（例: 4 稲妻 / REB x3）" style="width:260px" onkeydown="if(event.key==='Enter')addCard()">
+   <span id="qtyBox" class="inline-flex items-center gap-1">
+    <span class="text-xs text-gray-600">採用枚数</span>
+    <span class="stepper">
+     <button type="button" onclick="step(-1)">−</button>
+     <input id="newQty" type="number" min="0" max="60" placeholder="任意" onkeydown="if(event.key==='Enter')addCard()">
+     <button type="button" onclick="step(1)">＋</button>
+    </span>
+   </span>
+   <select id="newType"><option value="in">サイドボード</option><option value="out">メインデッキ</option><option value="cand">候補</option></select>
+   <button id="addBtn" class="btn fbbtn" style="background:#8b0000" onclick="addCard()"><i class="fas fa-plus"></i> 追加</button>
+  </div>
+  <p class="new-desc">2 稲妻 と登録してカード名枚数を一括入力 もしくは カード名と枚数を独立入力して登録</p>
+ </div>
+
+ <div class="sub sub-edit">
+  <div class="sub-h"><i class="fas fa-pen-to-square"></i> 登録済みカード変更</div>
+  <div class="sub-row">
+   <span class="selwrap ov" id="cardSelWrap">
+    <select id="cardSel" onchange="syncMoveQty();updateSelOv()"></select>
+    <span class="selov" id="cardSelOv"></span>
+   </span>
+   <button id="renameCardBtn" class="btn fbbtn" style="background:#6b7280" onclick="renameCard()"><i class="fas fa-i-cursor"></i> 名前変更</button>
+   <button id="qtyBtn" class="btn fbbtn" style="background:#2563eb" onclick="changeQty()"><i class="fas fa-hashtag"></i> 枚数変更</button>
+   <button class="btn" style="background:#dc2626" onclick="delCardSel()"><i class="fas fa-trash"></i> 削除</button>
+  </div>
+  <div class="sub-row">
+   <span class="text-xs text-gray-600">選択中のカードを</span>
+   <select id="moveQty" class="mvqty"></select>
+   <span class="text-xs text-gray-600">枚</span>
+   <select id="moveTo"><option value="in">サイドボード</option><option value="out">メインデッキ</option><option value="cand">候補</option></select>
+   <span class="text-xs text-gray-600">に移動</span>
+   <button id="moveBtn" class="btn fbbtn" style="background:#7c3aed" onclick="moveSelCard()"><i class="fas fa-right-left"></i> 移動</button>
+  </div>
+  <p class="text-xs text-gray-500 mt-2">※ 「枚数変更」は上の「新規カード登録」の採用枚数欄の値を使います（空欄なら入力ダイアログ）。</p>
+ </div>
+
+ <p class="text-xs text-gray-500">※ 新規カード名に枚数を含めて入力すると自動抽出（「4 稲妻」「Smash x3」「赤霊破 ×4」）。移動枚数を選ぶと一部だけ別カテゴリへ移せます（例: メイン2枚→1枚をサイドへ）。カード一覧の各行のセレクトからは全枚数を移動できます。</p>
+ <div class="flex items-center justify-between mt-3 mb-2 flex-wrap gap-2">
+  <h3 class="font-bold text-sm"><i class="fas fa-arrows-up-down"></i> カード一覧（↑↓で表の行順を並べ替え / 右のセレクトでカテゴリ移動）</h3>
+  <div class="flex gap-2">
+   <button class="tgbtn" onclick="setAll('list',false)"><i class="fas fa-chevron-down"></i> 全て開く</button>
+   <button class="tgbtn" onclick="setAll('list',true)"><i class="fas fa-chevron-right"></i> 全て閉じる</button>
+  </div>
+ </div>
+ <div id="cardList" class="grid md:grid-cols-3 gap-4 items-start"></div>
+</section>
+
+<section id="blkMu" class="card p-4">
+ <h2 class="font-bold mb-2"><i class="fas fa-pen"></i> マッチアップ</h2>
+ <div class="flex flex-wrap gap-2 items-center mb-3">
+  <select id="muSel" class="flex-1" style="min-width:200px" onchange="renderForm()"></select>
+  <input id="newMu" placeholder="新規マッチアップ名" style="width:180px" onkeydown="if(event.key==='Enter')addMu()">
+  <button id="addMuBtn" class="btn fbbtn" style="background:#8b0000" onclick="addMu()"><i class="fas fa-plus"></i> 追加</button>
+  <button id="renameMuBtn" class="btn fbbtn" style="background:#6b7280" onclick="renameMu()"><i class="fas fa-i-cursor"></i> 名前変更</button>
+  <button class="btn" style="background:#dc2626" onclick="delMu()"><i class="fas fa-trash"></i> 削除</button>
+  <button class="btn" style="background:#6b7280" onclick="moveMu(-1)" title="左へ">←</button>
+  <button class="btn" style="background:#6b7280" onclick="moveMu(1)" title="右へ">→</button>
+ </div>
+ <div class="flex justify-end gap-2 mb-2">
+  <button class="tgbtn" onclick="setAll('form',false)"><i class="fas fa-chevron-down"></i> 全て開く</button>
+  <button class="tgbtn" onclick="setAll('form',true)"><i class="fas fa-chevron-right"></i> 全て閉じる</button>
+ </div>
+ <div class="grid md:grid-cols-3 gap-4 items-start">
+  <div id="accForm-in" class="acc p-3 rounded" style="background:#f0f9ec">
+   <div class="acc-h" onclick="toggleAcc('form','in')">
+    <h3 class="font-bold text-green-800">＋ サイドイン (IN) <span id="cntForm-in" class="text-xs font-normal"></span></h3>
+    <i class="fas fa-chevron-down car text-green-800"></i>
+   </div>
+   <div class="acc-b"><div id="inForm" class="space-y-1"></div></div>
+  </div>
+  <div id="accForm-out" class="acc p-3 rounded" style="background:#fdf0e8">
+   <div class="acc-h" onclick="toggleAcc('form','out')">
+    <h3 class="font-bold text-red-800">－ サイドアウト (OUT) <span id="cntForm-out" class="text-xs font-normal"></span></h3>
+    <i class="fas fa-chevron-down car text-red-800"></i>
+   </div>
+   <div class="acc-b"><div id="outForm" class="space-y-1"></div></div>
+  </div>
+  <div id="accForm-cand" class="acc p-3 rounded" style="background:#fff8dc">
+   <div class="acc-h" onclick="toggleAcc('form','cand')">
+    <h3 class="font-bold" style="color:#7a4b00">？ 候補 (検討枠) <span id="cntForm-cand" class="text-xs font-normal"></span></h3>
+    <i class="fas fa-chevron-down car" style="color:#7a4b00"></i>
+   </div>
+   <div class="acc-b"><div id="candForm" class="space-y-1"></div></div>
+  </div>
+ </div>
+</section>
+
+</div>
+
+<section id="matrixCard" class="card p-4">
+ <div id="matrixHead" class="flex items-center gap-4 mb-2 flex-wrap">
+  <h2 id="matrixTitle" class="font-bold" style="color:#8b0000"><span id="matrixDeck"></span> Sideboard Matrix</h2>
+  <span class="legend flex items-center gap-4 flex-wrap">
+   <span class="chip" style="background:#c6efce;color:#006100"><b>+</b> Side In / サイドイン</span>
+   <span class="chip" style="background:#ffc7ce;color:#9c0006"><b>−</b> Side Out / サイドアウト</span>
+   <span class="text-xs text-gray-500">空欄 = 変更なし</span>
+  </span>
+ </div>
+ <div class="overflow-x-auto" id="fitOuter"><div id="fitBox" style="display:inline-block"><div id="matrixWrap" style="display:inline-block"></div></div></div>
+ <p id="matrixNote" class="text-xs text-gray-500 mt-2">※ カード名右端の数字 = 採用枚数 / セル内数字 = 入替枚数 / 空欄 = 変更なし</p>
+</section>
+
+</div>
+
+<div id="pngModal" class="noprint" onclick="if(event.target===this)closePNG()">
+ <div class="box">
+  <div class="guide"><i class="fas fa-hand-pointer"></i> 画像を長押し →「写真に保存」で写真ライブラリに追加できます</div>
+  <div class="imgwrap"><img id="pngImg" alt="Sideboard Matrix PNG"></div>
+  <div class="acts">
+   <a id="pngDl" download="sideboard_matrix.png" style="background:#0f766e"><i class="fas fa-download"></i> PNGダウンロード</a>
+   <button type="button" style="background:#6b7280" onclick="closePNG()"><i class="fas fa-xmark"></i> 閉じる</button>
+  </div>
+ </div>
+</div>
+
+<script>
+const KEY='mtgSBv4';
+const T=['in','out','cand'];
+const MT=['in','out'];
+const LL={in:'サイドボード',out:'メインデッキ',cand:'候補'};
+function initialDeck(name){
+ return {
+  deckName:name||'Mono R Madness',
+  cards:{in:['Smash to Smithereens','Pyroblast','Red Elemental Blast','Relic of Progenitus','Electrickery','Searing Blaze'],
+         out:['Lightning Bolt','Galvanic Blast (GtP)','Voldaren Epicure','Alms of the Vein (Robbery)','Faithless Looting','Fireblast','Needle Drop (Dart)'],
+         cand:[]},
+  qty:{},
+  mus:[
+  {n:'親和',in:{'Smash to Smithereens':3,'Pyroblast':1},out:{'Lightning Bolt':2,'Galvanic Blast (GtP)':2}},
+  {n:'ナヤゲート',in:{'Relic of Progenitus':4},out:{'Voldaren Epicure':4}},
+  {n:'赤単ラリー',in:{'Electrickery':2,'Searing Blaze':2},out:{'Alms of the Vein (Robbery)':2,'Faithless Looting':1}},
+  {n:'赤単マッドネス',in:{'Searing Blaze':2},out:{'Alms of the Vein (Robbery)':2}},
+  {n:'ジェスカイ',in:{'Red Elemental Blast':4},out:{'Galvanic Blast (GtP)':2,'Lightning Bolt':1,'Needle Drop (Dart)':1}},
+  {n:'ジャンドWF',in:{'Smash to Smithereens':2},out:{'Faithless Looting':2}},
+  {n:'モンスタートロン',in:{'Smash to Smithereens':3},out:{'Alms of the Vein (Robbery)':3}},
+  {n:'青単テラー',in:{'Red Elemental Blast':4,'Relic of Progenitus':4},out:{'Lightning Bolt':4,'Galvanic Blast (GtP)':2,'Needle Drop (Dart)':2}},
+  {n:'青黒フェアリー',in:{'Red Elemental Blast':4,'Electrickery':2},out:{'Galvanic Blast (GtP)':4,'Fireblast':2}},
+  {n:'スパイ',in:{'Relic of Progenitus':4,'Searing Blaze':1},out:{'Voldaren Epicure':3,'Alms of the Vein (Robbery)':2}},
+  {n:'エルフ',in:{'Electrickery':2,'Searing Blaze':2},out:{'Alms of the Vein (Robbery)':3,'Faithless Looting':1}},
+  {n:'白単ウィニー',in:{'Searing Blaze':2},out:{'Voldaren Epicure':2}},
+  {n:'ブラッドバーン',in:{'Searing Blaze':1},out:{'Alms of the Vein (Robbery)':1}},
+  {n:'グルールモンスター',in:{'Searing Blaze':2},out:{'Voldaren Epicure':2}},
+  {n:'青黒テラー',in:{'Red Elemental Blast':4},out:{'Galvanic Blast (GtP)':2,'Needle Drop (Dart)':2}},
+  {n:'青単フェアリー',in:{'Red Elemental Blast':4},out:{'Galvanic Blast (GtP)':2,'Fireblast':2}},
+  {n:'カルニブラック',in:{'Smash to Smithereens':3},out:{'Alms of the Vein (Robbery)':2,'Needle Drop (Dart)':1}},
+  {n:'白単ヒロイック',in:{'Electrickery':2},out:{'Alms of the Vein (Robbery)':2}},
+  {n:'青白ゲート',in:{'Red Elemental Blast':4},out:{'Lightning Bolt':1,'Needle Drop (Dart)':1}},
+  {n:'ファミリア',in:{'Red Elemental Blast':4},out:{}},
+  {n:'壁コンボ',in:{},out:{}},
+  {n:'ルビーストーム',in:{},out:{}},
+  {n:'毒ストーム',in:{},out:{}}
+  ].map(m=>({cand:{},...m}))};
+}
+function blankDeck(name){return {deckName:name,cards:{in:[],out:[],cand:[]},qty:{},mus:[]}}
+function normDeck(d){
+ d.cards=d.cards||{};T.forEach(t=>d.cards[t]=d.cards[t]||[]);
+ d.qty=d.qty||{};d.mus=d.mus||[];
+ d.mus.forEach(m=>T.forEach(t=>m[t]=m[t]||{}));
+ return d;
+}
+function norm(s){
+ s.decks=(s.decks||[]).map(normDeck);
+ if(!s.decks.length)s.decks=[normDeck(initialDeck())];
+ s.curDeck=Math.min(s.curDeck||0,s.decks.length-1);
+ s.collapsed=s.collapsed||{};
+ if(s.showQty===undefined)s.showQty=true;
+ return s;
+}
+let S=null;
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S){
+ let old=null;
+ try{old=JSON.parse(localStorage.getItem('mtgSBv3'))||JSON.parse(localStorage.getItem('mtgSBv2'))}catch(e){}
+ if(old&&old.mus){
+  S={decks:[{deckName:old.deckName||'Mono R Madness',cards:old.cards,qty:old.qty,mus:old.mus}],curDeck:0,collapsed:old.collapsed||{},showQty:old.showQty!==false};
+ }else S={decks:[initialDeck()],curDeck:0,collapsed:{},showQty:true};
+}
+S=norm(S);
+let cur=0;
+const D=()=>S.decks[S.curDeck];
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}renderDeckText()};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const sign={in:'+',out:'-',cand:'?'};
+const chipBg={in:'#e2efda',out:'#fce4d6',cand:'#fff3c4'};
+const hdCol={in:'#166534',out:'#991b1b',cand:'#7a4b00'};
+const qk=(t,c)=>t+'|'+c;
+
+const fbTimers={};
+function flashBtn(id,label,orig){
+ const b=document.getElementById(id);
+ if(!b)return;
+ if(fbTimers[id])clearTimeout(fbTimers[id]);
+ b.innerHTML='<i class="fas fa-check"></i> '+label;
+ b.classList.add('fb-ok');
+ fbTimers[id]=setTimeout(()=>{
+  b.innerHTML=orig;
+  b.classList.remove('fb-ok');
+  delete fbTimers[id];
+ },1300);
+}
+const ORIG={
+ addBtn:'<i class="fas fa-plus"></i> 追加',
+ qtyBtn:'<i class="fas fa-hashtag"></i> 枚数変更',
+ moveBtn:'<i class="fas fa-right-left"></i> 移動',
+ renameCardBtn:'<i class="fas fa-i-cursor"></i> 名前変更',
+ addMuBtn:'<i class="fas fa-plus"></i> 追加',
+ renameMuBtn:'<i class="fas fa-i-cursor"></i> 名前変更',
+ addDeckBtn:'<i class="fas fa-plus"></i> 追加',
+ renameDeckBtn:'<i class="fas fa-i-cursor"></i> 名前変更'
+};
+
+function fitForPrint(){
+ const card=document.getElementById('matrixCard');
+ const box=document.getElementById('fitBox');
+ const outer=document.getElementById('fitOuter');
+ const tb=document.getElementById('matrixWrap').querySelector('table');
+ if(!tb)return;
+ box.style.transform='';box.style.width='';box.style.height='';box.style.overflow='';
+ outer.style.overflow='visible';
+ document.body.classList.add('measuring');
+ card.style.padding='0';card.style.width='max-content';card.style.margin='0';
+ const prevDisp=[];
+ document.querySelectorAll('.noprint').forEach(e=>{prevDisp.push([e,e.style.display]);e.style.display='none'});
+ const tw=Math.max(tb.scrollWidth,tb.offsetWidth);
+ const th=Math.max(tb.scrollHeight,tb.offsetHeight);
+ const head=document.getElementById('matrixHead');
+ const note=document.getElementById('matrixNote');
+ const hh=head.getBoundingClientRect().height+parseFloat(getComputedStyle(head).marginBottom||0);
+ const nh=note.getBoundingClientRect().height+parseFloat(getComputedStyle(note).marginTop||0);
+ const totalH=hh+th+nh;
+ const totalW=Math.max(tw,head.scrollWidth,note.scrollWidth);
+ document.body.classList.remove('measuring');
+ prevDisp.forEach(([e,v])=>e.style.display=v);
+ card.style.padding='';card.style.width='';card.style.margin='';
+ const mm=96/25.4;
+ const availW=(297-12)*mm*0.94;
+ const availH=(210-12)*mm*0.94;
+ const sc=Math.min(availW/totalW,availH/totalH,1);
+ card.dataset.scale=sc;
+ card.style.transformOrigin='top left';
+ card.style.transform=`scale(${sc})`;
+ card.style.width=totalW+'px';
+ card.style.height=totalH+'px';
+ card.style.marginBottom=(-(totalH*(1-sc)))+'px';
+ card.style.marginRight=(-(totalW*(1-sc)))+'px';
+ card.style.overflow='visible';
+}
+function unfitPrint(){
+ const card=document.getElementById('matrixCard');
+ const box=document.getElementById('fitBox');
+ const outer=document.getElementById('fitOuter');
+ ['transform','transformOrigin','width','height','marginBottom','marginRight','overflow','padding','margin'].forEach(p=>card.style[p]='');
+ box.style.transform='';box.style.width='';box.style.height='';box.style.overflow='';
+ outer.style.overflow='';
+ document.body.classList.remove('measuring');
+ document.querySelectorAll('.noprint').forEach(e=>e.style.display='');
+}
+let printing=false;
+window.addEventListener('beforeprint',()=>{if(!printing){printing=true;fitForPrint()}});
+window.addEventListener('afterprint',()=>{
+ unfitPrint();
+ printing=false;
+});
+
+function printMatrix(){
+ printing=true;
+ fitForPrint();
+ setTimeout(()=>{window.print()},150);
+}
+
+/* 横書きテキストを90度反時計回りに回転させたCanvas画像を生成 */
+function makeRotImg(text,fontPx,color,measured){
+ const ratio=2;
+ const font='bold '+fontPx+'px "Hiragino Kaku Gothic ProN","Meiryo",Arial,sans-serif';
+ const mc=document.createElement('canvas').getContext('2d');
+ mc.font=font;
+ const tw=Math.ceil(mc.measureText(text).width);
+ const lh=Math.ceil(fontPx*1.4);
+ const c=document.createElement('canvas');
+ c.width=lh*ratio;c.height=tw*ratio;
+ const g=c.getContext('2d');
+ g.scale(ratio,ratio);
+ g.translate(0,tw);
+ g.rotate(-Math.PI/2);
+ g.font=font;
+ g.fillStyle=color;
+ g.textBaseline='middle';
+ g.textAlign='left';
+ g.fillText(text,0,lh/2);
+ const img=document.createElement('img');
+ img.src=c.toDataURL('image/png');
+ img.className='rotimg';
+ img.style.width=lh+'px';
+ img.style.height=tw+'px';
+ return {img,len:tw,wid:lh};
+}
+
+let pngBusy=false;
+async function exportPNG(){
+ if(pngBusy)return;
+ if(typeof html2canvas==='undefined'){alert('画像生成ライブラリの読み込みに失敗しました。ネットワーク接続を確認してください');return}
+ const btn=document.getElementById('pngBtn');
+ const orig=btn.innerHTML;
+ pngBusy=true;btn.disabled=true;
+ btn.innerHTML='<i class="fas fa-spinner fa-spin"></i> 生成中...';
+ let tmp=null;
+ try{
+  if(document.fonts&&document.fonts.ready){try{await document.fonts.ready}catch(e){}}
+  const src=document.getElementById('matrixCard');
+  tmp=document.createElement('div');
+  tmp.style.cssText='overflow:visible;width:max-content;position:fixed;left:-99999px;top:0;background:#ffffff;padding:0;';
+  const clone=src.cloneNode(true);
+  clone.removeAttribute('id');
+  clone.classList.add('png-cap');
+  clone.style.cssText='transform:none;width:max-content;height:auto;margin:0;padding:12px;box-shadow:none;border-radius:0;background:#ffffff;overflow:visible;';
+  clone.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));
+  /* テキストを包んで上方向に微調整（PNGクローンのみ） */
+  clone.querySelectorAll('.nm .t,.nm .q,td.in-cell,td.out-cell,.sep td,.chip').forEach(el=>{
+   if(el.querySelector('.tx'))return;
+   const w=document.createElement('span');
+   w.className='tx';
+   while(el.firstChild)w.appendChild(el.firstChild);
+   el.appendChild(w);
+  });
+  const fo=clone.querySelector('.overflow-x-auto');
+  if(fo){fo.style.overflow='visible';fo.classList.remove('overflow-x-auto')}
+  const fb=clone.querySelector('div[style*="inline-block"]');
+  if(fb){fb.style.transform='none'}
+  /* マッチアップ名：Canvasで回転した画像を生成して縦長セルへ挿入 */
+  let maxLen=0;
+  const jobs=[];
+  clone.querySelectorAll('th.mu').forEach(th=>{
+   const vt=th.querySelector('.vt');
+   const text=vt?vt.textContent:'';
+   const r=makeRotImg(text,12,'#1f2937');
+   if(r.len>maxLen)maxLen=r.len;
+   jobs.push([th,r]);
+  });
+  let cornerJob=null;
+  const cin=clone.querySelector('.corner-in');
+  if(cin){
+   const cvt=cin.querySelector('.vt');
+   const r=makeRotImg(cvt?cvt.textContent:'マッチアップ',12,'#1f2937');
+   cornerJob=[cin,r];
+   if(r.len>maxLen)maxLen=r.len;
+  }
+  const hdrH=Math.ceil(maxLen+10+20);
+  jobs.forEach(([th,r])=>{
+   th.style.height=hdrH+'px';
+   th.appendChild(r.img);
+  });
+  if(cornerJob){
+   const [ci,r]=cornerJob;
+   ci.style.height=(hdrH-2)+'px';
+   ci.appendChild(r.img);
+  }
+  tmp.appendChild(clone);
+  document.body.appendChild(tmp);
+  await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
+  /* 画像のデコード完了を待つ */
+  await Promise.all([...clone.querySelectorAll('img.rotimg')].map(i=>i.decode?i.decode().catch(()=>{}):Promise.resolve()));
+  const tb=clone.querySelector('table');
+  const w=Math.ceil(Math.max(clone.scrollWidth,tb?tb.scrollWidth:0));
+  const h=Math.ceil(clone.scrollHeight);
+  const canvas=await html2canvas(clone,{scale:2,backgroundColor:'#ffffff',useCORS:true,logging:false,width:w,height:h,windowWidth:w+40,windowHeight:h+40,scrollX:0,scrollY:0});
+  const url=canvas.toDataURL('image/png');
+  document.getElementById('pngImg').src=url;
+  const dl=document.getElementById('pngDl');
+  dl.href=url;
+  const n=(D().deckName||'sideboard').trim().replace(/[\\\/:*?"<>|]/g,'_')||'sideboard';
+  dl.download=n+'_sideboard_matrix.png';
+  document.getElementById('pngModal').classList.add('show');
+ }catch(e){
+  alert('PNG画像の生成に失敗しました');
+ }finally{
+  if(tmp&&tmp.parentNode)tmp.parentNode.removeChild(tmp);
+  pngBusy=false;btn.disabled=false;btn.innerHTML=orig;
+ }
+}
+function closePNG(){
+ document.getElementById('pngModal').classList.remove('show');
+ document.getElementById('pngImg').removeAttribute('src');
+}
+
+function setMatrixOnly(on){
+ document.body.classList.toggle('matrix-only',!!on);
+ document.getElementById('moSw').classList.toggle('on',!!on);
+ if(on)window.scrollTo(0,0);
+}
+function isClosed(g,t){return !!S.collapsed[g+'-'+t]}
+function applyAcc(){
+ T.forEach(t=>{
+  const f=document.getElementById('accForm-'+t);
+  if(f)f.classList.toggle('closed',isClosed('form',t));
+  const l=document.getElementById('accList-'+t);
+  if(l)l.classList.toggle('closed',isClosed('list',t));
+ });
+ const dt=document.getElementById('accDeckText');
+ if(dt)dt.classList.toggle('closed',S.collapsed.deckText!==false);
+}
+function toggleAcc(g,t){S.collapsed[g+'-'+t]=!isClosed(g,t);save();applyAcc()}
+function setAll(g,closed){T.forEach(t=>{S.collapsed[g+'-'+t]=closed});save();applyAcc()}
+function toggleDeckText(){
+ S.collapsed.deckText=(S.collapsed.deckText!==false)?false:true;
+ save();applyAcc();
+}
+function applyBlk(){
+ const defs=[['card','blkCard','blkCardBtn','blkCardSt'],['mu','blkMu','blkMuBtn','blkMuSt']];
+ defs.forEach(([k,sec,btn,st])=>{
+  const hid=!!S.collapsed['blk_'+k];
+  document.getElementById(sec).classList.toggle('blk-hidden',hid);
+  document.getElementById(btn).classList.toggle('off',hid);
+  document.getElementById(st).textContent=hid?'非表示中':'表示中';
+ });
+ const ws=document.getElementById('workspace');
+ ws.classList.toggle('blk-hidden',!!(S.collapsed.blk_card&&S.collapsed.blk_mu));
+}
+function toggleBlk(k){S.collapsed['blk_'+k]=!S.collapsed['blk_'+k];save();applyBlk()}
+
+function buildDeckText(){
+ const d=D();
+ const sec=(t)=>d.cards[t].map(c=>{
+  const q=d.qty[qk(t,c)];
+  return (q?q:'')+(q?' ':'')+c;
+ });
+ return 'メインデッキ\n'+sec('out').join('\n')+'\n\nサイドボード\n'+sec('in').join('\n');
+}
+function renderDeckText(){
+ const el=document.getElementById('deckText');
+ if(!el)return;
+ el.value=buildDeckText();
+ const cn=document.getElementById('deckCount');
+ if(cn)cn.textContent='メインデッキ: '+totalQty('out')+'枚 / サイドボード: '+totalQty('in')+'枚';
+}
+function copyDeckText(){
+ const el=document.getElementById('deckText');
+ const btn=document.getElementById('copyBtn');
+ const orig='<i class="fas fa-copy"></i> コピー';
+ const done=()=>{
+  if(fbTimers.copyBtn)clearTimeout(fbTimers.copyBtn);
+  btn.innerHTML='<i class="fas fa-check"></i> コピーしました';
+  btn.classList.add('fb-ok');
+  fbTimers.copyBtn=setTimeout(()=>{btn.innerHTML=orig;btn.classList.remove('fb-ok');delete fbTimers.copyBtn},1500);
+ };
+ const fallback=()=>{
+  el.removeAttribute('readonly');el.focus();el.select();el.setSelectionRange(0,99999);
+  try{document.execCommand('copy');done()}catch(e){alert('コピーに失敗しました。テキストを選択してコピーしてください')}
+  el.setAttribute('readonly','');
+ };
+ if(navigator.clipboard&&navigator.clipboard.writeText){
+  navigator.clipboard.writeText(el.value).then(done).catch(fallback);
+ }else fallback();
+}
+
+function renderDeckSel(){
+ const sel=document.getElementById('deckSel');
+ sel.innerHTML=S.decks.map((d,i)=>`<option value="${i}">${esc(d.deckName)}</option>`).join('');
+ sel.value=S.curDeck;
+}
+function switchDeck(){
+ S.curDeck=+document.getElementById('deckSel').value||0;cur=0;save();renderAll();
+}
+function addDeck(){
+ const v=document.getElementById('newDeck').value.trim();if(!v)return;
+ if(S.decks.some(d=>(d.deckName||'').trim()===v)){
+  alert('既に同名のデッキが登録されています');
+  return;
+ }
+ S.decks.push(blankDeck(v));S.curDeck=S.decks.length-1;cur=0;
+ document.getElementById('newDeck').value='';save();renderAll();
+ flashBtn('addDeckBtn','追加済',ORIG.addDeckBtn);
+}
+function renameDeck(){
+ const v=prompt('新しいデッキ名',D().deckName);
+ if(v&&v.trim()){
+  const nn=v.trim();
+  if(nn!==D().deckName&&S.decks.some((d,i)=>i!==S.curDeck&&(d.deckName||'').trim()===nn)){
+   alert('既に同名のデッキが登録されています');
+   return;
+  }
+  D().deckName=nn;save();renderAll();
+  flashBtn('renameDeckBtn','変更済',ORIG.renameDeckBtn);
+ }
+}
+function delDeck(){
+ if(S.decks.length<=1){alert('最後の1つのデッキは削除できません');return}
+ if(!confirm(`デッキ「${D().deckName}」を削除しますか？（カード・マッチアップも全て削除されます）`))return;
+ S.decks.splice(S.curDeck,1);S.curDeck=0;cur=0;save();renderAll();
+}
+function renderDeck(){
+ const n=D().deckName.trim();
+ document.getElementById('matrixDeck').textContent=n?n+' ―':'';
+ document.title=(n?n+' - ':'')+'Sideboard Matrix';
+}
+function applyQtyUI(){
+ document.getElementById('qtySw').classList.toggle('on',S.showQty);
+ document.getElementById('qtyBox').style.display=S.showQty?'inline-flex':'none';
+}
+function toggleQty(){S.showQty=!S.showQty;save();applyQtyUI();renderForm();renderCards();renderMatrix();updateSelOv()}
+function step(d){
+ const el=document.getElementById('newQty');
+ el.value=Math.max(0,(parseInt(el.value)||0)+d)||'';
+}
+function parseCard(raw){
+ let s=raw.trim(),q=null,m;
+ if((m=s.match(/^(\d{1,2})\s*[x×*]?\s+(.+)$/i))){q=+m[1];s=m[2]}
+ else if((m=s.match(/^(.+?)\s*[x×*]\s*(\d{1,2})$/i))){s=m[1];q=+m[2]}
+ else if((m=s.match(/^(.+?)\s+(\d{1,2})$/))){s=m[1];q=+m[2]}
+ else if((m=s.match(/^(\d{1,2})(\D.*)$/))){q=+m[1];s=m[2]}
+ return {name:s.trim(),qty:q};
+}
+function renderSel(){
+ const sel=document.getElementById('muSel');
+ const d=D();
+ sel.innerHTML=d.mus.map((m,i)=>`<option value="${i}">${esc(m.n)}</option>`).join('')||'<option value="">（マッチアップなし）</option>';
+ cur=Math.max(0,Math.min(cur,d.mus.length-1));sel.value=d.mus.length?cur:'';
+}
+function renderCardSel(){
+ const sel=document.getElementById('cardSel');
+ const prev=sel.value;
+ let h='';
+ T.forEach(t=>{
+  if(!D().cards[t].length)return;
+  h+=`<optgroup label="${LL[t]}">`+D().cards[t].map((c,i)=>{
+   const q=D().qty[qk(t,c)];
+   return `<option value="${t}|${i}">${esc(c)}${q?'（'+q+'枚）':''}</option>`}).join('')+'</optgroup>';
+ });
+ sel.innerHTML=h||'<option value="">（カードなし）</option>';
+ if(prev&&[...sel.options].some(o=>o.value===prev))sel.value=prev;
+ syncMoveQty();
+ updateSelOv();
+}
+function updateSelOv(){
+ const ov=document.getElementById('cardSelOv');
+ const wrap=document.getElementById('cardSelWrap');
+ if(!ov||!wrap)return;
+ const s=selCard();
+ if(!s){
+  ov.innerHTML='<span>（カードなし）</span>';
+  return;
+ }
+ const q=D().qty[qk(s.t,s.c)];
+ ov.innerHTML='<span style="overflow:hidden;text-overflow:ellipsis">'+esc(s.c)+(q?'（'+q+'枚）':'')+'</span><span class="ar" style="white-space:nowrap">'+LL[s.t]+'</span>';
+}
+function selCard(){
+ const v=document.getElementById('cardSel').value;
+ if(!v)return null;
+ const [t,i]=v.split('|');
+ return {t,i:+i,c:D().cards[t][+i]};
+}
+function syncMoveQty(){
+ const el=document.getElementById('moveQty');
+ if(!el)return;
+ const s=selCard();
+ const prev=el.value;
+ if(!s){el.innerHTML='<option value="0">―</option>';return}
+ const q=D().qty[qk(s.t,s.c)]||0;
+ if(q<=0){
+  el.innerHTML='<option value="all">全て</option>';
+  return;
+ }
+ let h='';
+ for(let n=1;n<=q;n++)h+=`<option value="${n}">${n}</option>`;
+ el.innerHTML=h;
+ el.value=(prev&&[...el.options].some(o=>o.value===prev)&&prev!=='all')?prev:String(q);
+}
+function renderForm(){
+ const d=D();
+ cur=+document.getElementById('muSel').value||0;
+ const m=d.mus[cur];
+ for(const t of T){
+  const el=document.getElementById(t+'Form');
+  const ce=document.getElementById('cntForm-'+t);
+  if(!m){el.innerHTML='<p class="text-xs text-gray-500">マッチアップを追加してください</p>';if(ce)ce.textContent='';continue}
+  const used=Object.values(m[t]).reduce((a,b)=>a+b,0);
+  if(ce)ce.textContent=used?`（合計 ${used}枚）`:'';
+  el.innerHTML=d.cards[t].map((c,i)=>{
+   const q=d.qty[qk(t,c)];
+   const badge=(S.showQty&&q)?` <span class="text-xs text-gray-500">(${q})</span>`:'';
+   return `
+  <div class="flex items-center justify-between gap-2">
+   <span class="text-sm">${esc(c)}${badge}</span>
+   <span class="stepper st-${t}">
+    <button type="button" onclick="adj('${t}',${i},-1)">−</button>
+    <input id="f-${t}-${i}" type="number" min="0" max="60" value="${m[t][c]||''}" placeholder="0" oninput="setQty('${t}',${i},this.value)">
+    <button type="button" onclick="adj('${t}',${i},1)">＋</button>
+   </span>
+  </div>`}).join('')||'<p class="text-xs text-gray-500">カードなし</p>';
+ }
+ applyAcc();
+}
+function adj(t,i,dv){
+ const m=D().mus[cur],c=D().cards[t][i];
+ const n=Math.max(0,Math.min(60,(m[t][c]||0)+dv));
+ const el=document.getElementById(`f-${t}-${i}`);
+ if(el)el.value=n||'';
+ setQty(t,i,n);
+}
+function setQty(t,i,v){
+ const m=D().mus[cur],c=D().cards[t][i],n=parseInt(v);
+ if(n>0)m[t][c]=n;else delete m[t][c];
+ const ce=document.getElementById('cntForm-'+t);
+ if(ce){const u=Object.values(m[t]).reduce((a,b)=>a+b,0);ce.textContent=u?`（合計 ${u}枚）`:''}
+ save();renderMatrix();
+}
+function moveCard(t,i,dv){
+ const a=D().cards[t],j=i+dv;
+ if(j<0||j>=a.length)return;
+ [a[i],a[j]]=[a[j],a[i]];
+ save();renderAll();
+}
+function relocateCard(t,i,nt,count,fromBtn){
+ const d=D();
+ if(!nt||nt===t||!T.includes(nt))return false;
+ const c=d.cards[t][i];
+ if(c===undefined)return false;
+ const oq=d.qty[qk(t,c)]||0;
+ const partial=(count>0&&oq>0&&count<oq);
+ const dup=d.cards[nt].includes(c);
+ if(partial){
+  d.qty[qk(t,c)]=oq-count;
+  if(!dup)d.cards[nt].push(c);
+  d.qty[qk(nt,c)]=(d.qty[qk(nt,c)]||0)+count;
+  d.mus.forEach(m=>{
+   const rem=oq-count;
+   if(m[t][c]!==undefined&&m[t][c]>rem){
+    if(rem>0)m[t][c]=rem;else delete m[t][c];
+   }
+  });
+ }else{
+  d.cards[t].splice(i,1);
+  delete d.qty[qk(t,c)];
+  if(dup){
+   const nq=(d.qty[qk(nt,c)]||0)+oq;
+   if(nq>0)d.qty[qk(nt,c)]=nq;
+   d.mus.forEach(m=>{
+    if(m[t][c]!==undefined){
+     m[nt][c]=(m[nt][c]||0)+m[t][c];
+     delete m[t][c];
+    }
+   });
+  }else{
+   d.cards[nt].push(c);
+   if(oq>0)d.qty[qk(nt,c)]=oq;
+   d.mus.forEach(m=>{
+    if(m[t][c]!==undefined){m[nt][c]=m[t][c];delete m[t][c]}
+   });
+  }
+ }
+ S.collapsed['list-'+nt]=false;
+ save();renderAll();
+ const idx=d.cards[nt].indexOf(c);
+ const cs=document.getElementById('cardSel');
+ cs.value=nt+'|'+idx;
+ syncMoveQty();
+ updateSelOv();
+ if(dup)alert('同名カードの枚数を統合しました');
+ flashBtn('moveBtn','移動済',ORIG.moveBtn);
+ return true;
+}
+function moveSelCard(){
+ const s=selCard();if(!s){alert('カードを選択してください');return}
+ const nt=document.getElementById('moveTo').value;
+ if(nt===s.t){alert('既に「'+LL[nt]+'」にあります');return}
+ const mv=document.getElementById('moveQty').value;
+ const cnt=(mv==='all'||mv==='0')?0:parseInt(mv)||0;
+ relocateCard(s.t,s.i,nt,cnt);
+}
+function moveRow(t,i,sel){
+ const nt=sel.value;
+ sel.value='';
+ relocateCard(t,i,nt,0);
+}
+function totalQty(t){
+ const d=D();
+ return d.cards[t].reduce((s,c)=>s+(d.qty[qk(t,c)]||0),0);
+}
+function renderCards(){
+ const d=D();
+ const wrap=document.getElementById('cardList');
+ let h='';
+ for(const t of T){
+  const a=d.cards[t];
+  h+=`<div id="accList-${t}" class="acc p-2 rounded" style="background:${chipBg[t]}">
+   <div class="acc-h" onclick="toggleAcc('list','${t}')">
+    <div class="text-xs font-bold" style="color:${hdCol[t]}">${LL[t]}（${totalQty(t)}枚）</div>
+    <i class="fas fa-chevron-down car" style="color:${hdCol[t]}"></i>
+   </div><div class="acc-b">`;
+  if(!a.length)h+='<p class="text-xs text-gray-500">カードなし</p>';
+  a.forEach((c,i)=>{
+   const q=d.qty[qk(t,c)];
+   const badge=S.showQty?`<span class="qbadge" title="採用枚数">${q?q+'枚':'―'}</span>`:'';
+   const opts=T.filter(x=>x!==t).map(x=>`<option value="${x}">${LL[x]}</option>`).join('');
+   h+=`<div class="crow" style="background:rgba(255,255,255,.7)">
+    <span class="arr ${i===0?'dis':''}" onclick="moveCard('${t}',${i},-1)" title="上へ">↑</span>
+    <span class="arr ${i===a.length-1?'dis':''}" onclick="moveCard('${t}',${i},1)" title="下へ">↓</span>
+    <span class="nm2" title="${esc(c)}">${esc(c)}</span>${badge}
+    <select class="mvsel" title="カテゴリへ移動（全枚数）" onchange="moveRow('${t}',${i},this)"><option value="">移動▾</option>${opts}</select>
+    <i class="fas fa-times del" onclick="delCard('${t}',${i})"></i></div>`;
+  });
+  h+='</div></div>';
+ }
+ wrap.innerHTML=h;
+ applyAcc();
+}
+function renderMatrix(){
+ const d=D();
+ let h=`<table class="matrix ${S.showQty?'':'hide-qty'}"><tr><th class="corner"><div class="corner-in"><span class="lbl">カード / Card</span><div class="vt">マッチアップ</div></div></th>`;
+ d.mus.forEach(m=>h+=`<th class="mu"><div class="vt">${esc(m.n)}</div></th>`);
+ h+='</tr>';
+ const rows=(t)=>d.cards[t].map(c=>{
+  const q=d.qty[qk(t,c)];
+  let r=`<tr><td class="name ${t}-name"><div class="nm"><span class="t">${esc(c)}</span><span class="q">${q||''}</span></div></td>`;
+  d.mus.forEach(m=>{const x=m[t][c];r+=x?`<td class="${t}-cell">${sign[t]}${x}</td>`:'<td></td>'});
+  return r+'</tr>';
+ }).join('');
+ const n=d.mus.length+1;
+ h+=`<tr class="sep"><td colspan="${n}">▼ IN（サイドイン）</td></tr>`;
+ h+=rows('in');
+ h+=`<tr class="sep"><td colspan="${n}">▼ OUT（サイドアウト）</td></tr>`;
+ h+=rows('out');
+ h+='</table>';
+ document.getElementById('matrixWrap').innerHTML=h;
+}
+function renderAll(){
+ renderDeckSel();renderDeck();applyQtyUI();renderSel();renderForm();renderCardSel();renderCards();renderMatrix();applyBlk();applyAcc();renderDeckText();
+}
+function addMu(){
+ const v=document.getElementById('newMu').value.trim();if(!v)return;
+ D().mus.push({n:v,in:{},out:{},cand:{}});cur=D().mus.length-1;
+ document.getElementById('newMu').value='';save();renderAll();
+ flashBtn('addMuBtn','追加済',ORIG.addMuBtn);
+}
+function renameMu(){
+ const m=D().mus[cur];if(!m)return;
+ const v=prompt('新しい名前',m.n);
+ if(v&&v.trim()){
+  m.n=v.trim();save();renderAll();
+  flashBtn('renameMuBtn','変更済',ORIG.renameMuBtn);
+ }
+}
+function delMu(){
+ const m=D().mus[cur];if(!m)return;
+ if(!confirm(`「${m.n}」を削除しますか？`))return;
+ D().mus.splice(cur,1);cur=0;save();renderAll();
+}
+function moveMu(dv){
+ const a=D().mus,j=cur+dv;if(j<0||j>=a.length)return;
+ [a[cur],a[j]]=[a[j],a[cur]];cur=j;save();renderAll();
+}
+function addCard(){
+ const raw=document.getElementById('newCard').value.trim();
+ const t=document.getElementById('newType').value;
+ if(!raw)return;
+ const p=parseCard(raw);
+ if(!p.name)return;
+ const d=D();
+ if(d.cards[t].some(c=>c.trim()===p.name.trim())){
+  alert(`既に同名カードが${LL[t]}に登録されています 枚数変更から枚数を変更してください`);
+  return;
+ }
+ const manual=parseInt(document.getElementById('newQty').value);
+ const q=manual>0?manual:p.qty;
+ d.cards[t].push(p.name);
+ if(q>0)d.qty[qk(t,p.name)]=q;
+ S.collapsed['list-'+t]=false;
+ document.getElementById('newCard').value='';
+ document.getElementById('newQty').value='';
+ save();renderAll();
+ document.getElementById('cardSel').value=t+'|'+d.cards[t].indexOf(p.name);
+ syncMoveQty();
+ updateSelOv();
+ flashBtn('addBtn','追加済',ORIG.addBtn);
+}
+function renameCard(){
+ const s=selCard();if(!s){alert('カードを選択してください');return}
+ const v=prompt('新しいカード名',s.c);
+ if(!v||!v.trim()||v.trim()===s.c)return;
+ const nn=v.trim(),d=D();
+ if(d.cards[s.t].includes(nn)){alert('同名のカードが既に存在します');return}
+ d.cards[s.t][s.i]=nn;
+ if(d.qty[qk(s.t,s.c)]!==undefined){d.qty[qk(s.t,nn)]=d.qty[qk(s.t,s.c)];delete d.qty[qk(s.t,s.c)]}
+ d.mus.forEach(m=>{if(m[s.t][s.c]!==undefined){m[s.t][nn]=m[s.t][s.c];delete m[s.t][s.c]}});
+ save();renderAll();
+ document.getElementById('cardSel').value=s.t+'|'+s.i;
+ syncMoveQty();
+ updateSelOv();
+ flashBtn('renameCardBtn','変更済',ORIG.renameCardBtn);
+}
+function changeQty(){
+ const s=selCard();if(!s){alert('カードを選択してください');return}
+ const d=D(),k=qk(s.t,s.c);
+ let n=parseInt(document.getElementById('newQty').value);
+ if(!(n>=0)){
+  const v=prompt(`「${s.c}」の採用枚数（0で未設定）`,d.qty[k]||'');
+  if(v===null)return;
+  n=parseInt(v);
+  if(isNaN(n)||n<0){alert('0以上の数字を入力してください');return}
+ }
+ n=Math.min(60,n);
+ if(n>0)d.qty[k]=n;else delete d.qty[k];
+ document.getElementById('newQty').value='';
+ save();renderAll();
+ document.getElementById('cardSel').value=s.t+'|'+s.i;
+ syncMoveQty();
+ updateSelOv();
+ flashBtn('qtyBtn','変更済',ORIG.qtyBtn);
+}
+function delCardSel(){
+ const s=selCard();if(!s){alert('カードを選択してください');return}
+ delCard(s.t,s.i);
+}
+function delCard(t,i){
+ const d=D(),c=d.cards[t][i];
+ if(!confirm(`「${c}」を削除しますか？`))return;
+ d.cards[t].splice(i,1);delete d.qty[qk(t,c)];
+ d.mus.forEach(m=>delete m[t][c]);save();renderAll();
+}
+function resetData(){
+ if(!confirm('全デッキを削除して初期データに戻しますか？'))return;
+ S=norm({decks:[initialDeck()],curDeck:0,collapsed:{},showQty:true});cur=0;save();renderAll();
+}
+function aoa(){
+ const d=D();
+ const r=[[d.deckName||'カード',...(S.showQty?['採用枚数']:[]),...d.mus.map(m=>m.n)]];
+ MT.forEach(t=>d.cards[t].forEach(c=>r.push([c,...(S.showQty?[d.qty[qk(t,c)]||'']:[]),...d.mus.map(m=>m[t][c]?sign[t]+m[t][c]:'')])));
+ return r;
+}
+function dl(blob,name){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();
+}
+function exportCSV(){
+ const csv=aoa().map(r=>r.map(x=>`"${String(x).replace(/"/g,'""')}"`).join(',')).join('\r\n');
+ dl(new Blob(['\ufeff'+csv],{type:'text/csv'}),'sideboard_matrix.csv');
+}
+function exportXLSX(){
+ const a=aoa();
+ const ws=XLSX.utils.aoa_to_sheet(a);
+ ws['!cols']=[{wch:28},...a[0].slice(1).map(()=>({wch:8}))];
+ const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Sideboard');
+ XLSX.writeFile(wb,'sideboard_matrix.xlsx');
+}
+function exportJSON(){dl(new Blob([JSON.stringify(S,null,2)],{type:'application/json'}),'sideboard_data.json')}
+function importJSON(e){
+ const f=e.target.files[0];if(!f)return;
+ const r=new FileReader();
+ r.onload=()=>{try{
+  const d=JSON.parse(r.result);
+  if(d.decks)S=norm(d);
+  else if(d.mus&&d.cards)S=norm({decks:[d],curDeck:0,collapsed:d.collapsed||{},showQty:d.showQty!==false});
+  else throw 0;
+  cur=0;save();renderAll();
+ }catch(x){alert('読込に失敗しました')}};
+ r.readAsText(f);
+}
+renderAll();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
+    <script id="html_badge_script1">
+        window.__genspark_remove_badge_link = "https://www.genspark.ai/api/html_badge/" +
+            "remove_badge?token=v2.-nfJom6OGDs1kdpi7IsCkaMBAU2q869B9pomVOnelW4FGRFvBDnu7Nw2_FJsurtcC5hgLEiBWrqIBoRHX0WAkX1E7NZsuXlvIK2np2-4dazdYH1An0GQXHKiJCvR8GHXGrO1dsnDrvodHs79oL7qV1rYAOTnpg2Tv6qAT7AB1jbWtc2FL-s15yay2nDL47zYNQYORUj0m2JEyDZQONmcGX5u9K5mR0sdhWZnPrVdhphQiAIwnzEKf3UHvTJuVoAPvZY1QqJQUT913GRVxefcUSWDfLgAeN-LzmLviW0-wy0bLaV_vQRUwJJ2eal7n6WhAx4VrjHcUhjxkDyP8lO6bTtuKLiI8wwDs_gviURxS5PYxESr3dGnTHnYxY1hcwK4mpfW03YEfy1Aw_SlLc7UuW9AJ5-SisbzuQjTxKFLFhl9JCGaidCX9WpICJVVMXN5o6xtLXWm2pjzJeDT-26VPjovPE88QquQNvW493xLKRJ_h45IZ0c6eBJTdLMPgzk_3Ha-A7zLbI08_cFaIvCGd9SKKXcNYLJDPMdgyHWtQzEWrRsDD3Emr7W1vGkp2KkBUnOm3m2xfOOUC9X3SNApdawjdSRMPX4zmKV-wV1-Z0sQeJaAKcVsfjibw7SWpNdzViZttmoUw_MripsOtR2vfI4WznmpvL6sBSpCl5oWiKo78FBH6wNJvWeVk2JvlNM6Bwia91OO5DaOeXCXr1cyQOXvfOeGpnrKyNFvaSGMa1OgaypHtFgyTA2dLd4xCSB4E8t4PmEyXUC_dSw4VjNzLoaahQWsGa4c1yBrsli6cIp_w6jHk23fFG8_lnToIAbLlBIpz0wRkRPjgJs7besQgtLMj6W3xn7ZsR4gz3qam7ftBhSKZaRLQCxa73_pu_tLtMNmMaPPK0E7hWg37cbQ71iOjNlzunIKtTPaGiU8tYe01l4BWOsr";
+        window.__genspark_locale = "ja-JP";
+        window.__genspark_token = "v2.-nfJom6OGDs1kdpi7IsCkaMBAU2q869B9pomVOnelW4FGRFvBDnu7Nw2_FJsurtcC5hgLEiBWrqIBoRHX0WAkX1E7NZsuXlvIK2np2-4dazdYH1An0GQXHKiJCvR8GHXGrO1dsnDrvodHs79oL7qV1rYAOTnpg2Tv6qAT7AB1jbWtc2FL-s15yay2nDL47zYNQYORUj0m2JEyDZQONmcGX5u9K5mR0sdhWZnPrVdhphQiAIwnzEKf3UHvTJuVoAPvZY1QqJQUT913GRVxefcUSWDfLgAeN-LzmLviW0-wy0bLaV_vQRUwJJ2eal7n6WhAx4VrjHcUhjxkDyP8lO6bTtuKLiI8wwDs_gviURxS5PYxESr3dGnTHnYxY1hcwK4mpfW03YEfy1Aw_SlLc7UuW9AJ5-SisbzuQjTxKFLFhl9JCGaidCX9WpICJVVMXN5o6xtLXWm2pjzJeDT-26VPjovPE88QquQNvW493xLKRJ_h45IZ0c6eBJTdLMPgzk_3Ha-A7zLbI08_cFaIvCGd9SKKXcNYLJDPMdgyHWtQzEWrRsDD3Emr7W1vGkp2KkBUnOm3m2xfOOUC9X3SNApdawjdSRMPX4zmKV-wV1-Z0sQeJaAKcVsfjibw7SWpNdzViZttmoUw_MripsOtR2vfI4WznmpvL6sBSpCl5oWiKo78FBH6wNJvWeVk2JvlNM6Bwia91OO5DaOeXCXr1cyQOXvfOeGpnrKyNFvaSGMa1OgaypHtFgyTA2dLd4xCSB4E8t4PmEyXUC_dSw4VjNzLoaahQWsGa4c1yBrsli6cIp_w6jHk23fFG8_lnToIAbLlBIpz0wRkRPjgJs7besQgtLMj6W3xn7ZsR4gz3qam7ftBhSKZaRLQCxa73_pu_tLtMNmMaPPK0E7hWg37cbQ71iOjNlzunIKtTPaGiU8tYe01l4BWOsr";
+    </script>
+    
+    <script id="html_notice_dialog_script" src="https://www.genspark.ai/notice_dialog.js"></script>
+    
